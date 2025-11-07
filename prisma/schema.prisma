@@ -1,0 +1,75 @@
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  super_admin
+  admin
+  enfermero
+  medico
+  nutricionista
+  personal
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String?
+  role      Role     @default(personal)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Resident {
+  id            String   @id @default(cuid())
+  firstName     String
+  lastName      String
+  dni           String   @unique @default("TEMP-DNI")
+  birthDate     DateTime
+  sex           String   @default("Otro")
+  familyContact String   @default("No especificado")
+  dependency    String   @default("parcial")
+  createdAt     DateTime @default(now())
+
+  vitals                Vital[]
+  medicationAssignments MedicationAssignment[]
+}
+
+model Vital {
+  id            String   @id @default(cuid())
+  resident      Resident @relation(fields: [residentId], references: [id])
+  residentId    String
+  temperature   Float?
+  heartRate     Int?
+  bloodPressure String?
+  saturation    Int?
+  notes         String?
+  createdAt     DateTime @default(now())
+  createdBy     String
+}
+
+model Medication {
+  id          String                 @id @default(cuid())
+  name        String
+  unit        String
+  stock       Int                    @default(0)
+  createdAt   DateTime               @default(now())
+  assignments MedicationAssignment[]
+}
+
+model MedicationAssignment {
+  id           String     @id @default(cuid())
+  resident     Resident   @relation(fields: [residentId], references: [id])
+  residentId   String
+  medication   Medication @relation(fields: [medicationId], references: [id])
+  medicationId String
+  schedule     String
+  createdAt    DateTime   @default(now())
+}
